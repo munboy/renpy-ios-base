@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+*.ipa
+work/
+derived/
+xcode-out/
+.DS_Store
