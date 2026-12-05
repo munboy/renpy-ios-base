@@ -1,4 +1,4 @@
-name: Build Ren'Py 7.8.7 Base IPA
+name: Build Ren'Py 8.6.2 Base IPA
 
 on:
   push:
@@ -14,24 +14,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download Ren'Py 7.8.7 SDK and renios
+      - name: Download Ren'Py 8.6.2 SDK and renios
         run: |
-          curl -fL --retry 3 -o renpy-7.8.7-sdk.tar.bz2 https://www.renpy.org/dl/7.8.7/renpy-7.8.7-sdk.tar.bz2
-          curl -fL --retry 3 -o renpy-7.8.7-renios.zip https://www.renpy.org/dl/7.8.7/renpy-7.8.7-renios.zip
+          curl -fL --retry 3 -o renpy-8.6.2-sdk.tar.bz2 https://www.renpy.org/dl/8.6.2/renpy-8.6.2-sdk.tar.bz2
+          curl -fL --retry 3 -o renpy-8.6.2-renios.zip https://www.renpy.org/dl/8.6.2/renpy-8.6.2-renios.zip
 
       - name: Extract SDK and renios
         run: |
-          tar -xjf renpy-7.8.7-sdk.tar.bz2
-          unzip -q renpy-7.8.7-renios.zip -d renpy-7.8.7-sdk/
-          test -d renpy-7.8.7-sdk/renios
-          ls -la renpy-7.8.7-sdk/renios
+          tar -xjf renpy-8.6.2-sdk.tar.bz2
+          unzip -q renpy-8.6.2-renios.zip -d renpy-8.6.2-sdk/
+          test -d renpy-8.6.2-sdk/renios
+          ls -la renpy-8.6.2-sdk/renios
 
       - name: Generate iOS Xcode project via Ren'Py CLI
         env:
           SDL_VIDEODRIVER: dummy
           SDL_AUDIODRIVER: dummy
         run: |
-          ./renpy-7.8.7-sdk/renpy.sh "$PWD/renpy-7.8.7-sdk/launcher" ios_create "$PWD/stub" "$PWD/xcode-out"
+          ./renpy-8.6.2-sdk/renpy.sh "$PWD/renpy-8.6.2-sdk/launcher" ios_create "$PWD/stub" "$PWD/xcode-out"
 
       - name: Inspect generated Xcode project
         run: |
@@ -45,9 +45,13 @@ jobs:
         run: |
           PROJ=$(find xcode-out -maxdepth 1 -name '*.xcodeproj' | head -n 1)
           SCHEME=$(basename "$PROJ" .xcodeproj)
-          if [ -f "xcode-out/prebuilt/release/libpython2.7.a" ] && [ ! -f "xcode-out/prebuilt/release/libpython3.9.a" ]; then
-            echo "Patching -lpython3.9 -> -lpython2.7 in $PROJ/project.pbxproj"
-            sed -i '' 's/-lpython3\.9/-lpython2.7/g' "$PROJ/project.pbxproj"
+          if [ ! -f "xcode-out/prebuilt/release/libpython3.9.a" ]; then
+            ACTUAL_PY=$(find xcode-out/prebuilt/release -maxdepth 1 -name 'libpython3.*.a' | head -n 1)
+            if [ -n "$ACTUAL_PY" ]; then
+              PY_NAME=$(basename "$ACTUAL_PY" .a | sed 's/^lib//')
+              echo "Patching -lpython3.9 -> -l$PY_NAME in $PROJ/project.pbxproj"
+              sed -i '' "s/-lpython3\.9/-l$PY_NAME/g" "$PROJ/project.pbxproj"
+            fi
           fi
           xcodebuild -project "$PROJ" \
             -scheme "$SCHEME" \
@@ -70,13 +74,13 @@ jobs:
           test -d "$APP_PATH/base/renpy"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r -y -q RenPyBase-7.8.7-unsigned.ipa Payload
-          ls -lh RenPyBase-7.8.7-unsigned.ipa
+          zip -r -y -q RenPyBase-8.6.2-unsigned.ipa Payload
+          ls -lh RenPyBase-8.6.2-unsigned.ipa
 
       - name: Upload unsigned base IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RenPyBase-7.8.7-unsigned-ipa
-          path: RenPyBase-7.8.7-unsigned.ipa
+          name: RenPyBase-8.6.2-unsigned-ipa
+          path: RenPyBase-8.6.2-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
