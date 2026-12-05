@@ -36,6 +36,7 @@ jobs:
       - name: Inspect generated Xcode project
         run: |
           ls -la xcode-out
+          ls -la xcode-out/prebuilt/release || true
           PROJ=$(find xcode-out -maxdepth 1 -name '*.xcodeproj' | head -n 1)
           echo "Found project: $PROJ"
           xcodebuild -list -project "$PROJ"
@@ -44,8 +45,13 @@ jobs:
         run: |
           PROJ=$(find xcode-out -maxdepth 1 -name '*.xcodeproj' | head -n 1)
           SCHEME=$(basename "$PROJ" .xcodeproj)
+          if [ -f "xcode-out/prebuilt/release/libpython2.7.a" ] && [ ! -f "xcode-out/prebuilt/release/libpython3.9.a" ]; then
+            echo "Patching -lpython3.9 -> -lpython2.7 in $PROJ/project.pbxproj"
+            sed -i '' 's/-lpython3\.9/-lpython2.7/g' "$PROJ/project.pbxproj"
+          fi
           xcodebuild -project "$PROJ" \
             -scheme "$SCHEME" \
+            -destination 'generic/platform=iOS' \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath "$PWD/derived" \
