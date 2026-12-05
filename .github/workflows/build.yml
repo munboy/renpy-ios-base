@@ -31,7 +31,7 @@ jobs:
           SDL_VIDEODRIVER: dummy
           SDL_AUDIODRIVER: dummy
         run: |
-          ./renpy-7.8.7-sdk/renpy.sh launcher ios_create "$PWD/stub" "$PWD/xcode-out"
+          ./renpy-7.8.7-sdk/renpy.sh "$PWD/renpy-7.8.7-sdk/launcher" ios_create "$PWD/stub" "$PWD/xcode-out"
 
       - name: Inspect generated Xcode project
         run: |
